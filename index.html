@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="it"><head><meta charset="utf-8">
 <title>Giochi</title>
-<meta name="claude:search" content="Five offline games in Italian, one swipe apart: a jumping dinosaur runner, briscola, memory, blackjack and poker against a bot, with play chips.">
+<meta name="claude:search" content="Six offline games in Italian, one swipe apart: a jumping dinosaur runner, briscola, memory, blackjack, poker and baccarat against a bot, with play chips.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Giochi"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="theme-color" content="#b23a55"><meta name="robots" content="noindex">
@@ -32,7 +32,9 @@ button:disabled{opacity:.4;cursor:default}
 #track{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
 #track>section{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always;height:580px;padding:14px;display:flex;flex-direction:column;gap:8px;position:relative}
 #dino{background:#f7d9a6;color:#3a1710;padding:0!important}
-#bri{background:#1c6b45}#mem{background:#1f5fa8}#bj{background:#8a2338}#pok{background:#14606b}
+#bri{background:#1c6b45}#mem{background:#1f5fa8}#bj{background:#8a2338}#pok{background:#14606b}#bc{background:#573070}
+.sides button{min-height:58px;line-height:1.25;padding:6px 4px}.sides small{display:block;font-size:13px}[aria-pressed=true]{box-shadow:inset 0 0 0 3px #ffd257}
+.road{display:flex;gap:5px;justify-content:center;min-height:26px}.road span{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:700;color:#fff;background:#1b6fc0}.road .b{background:#c4202f}.road .t{background:#23713a}
 #dino canvas{width:100%;flex:1;min-height:0;display:block;touch-action:pan-x;cursor:pointer}
 #dino .row{padding:0 14px 14px}#dino button{background:#3a1710;color:#ffe9c9}
 .row{display:flex;gap:8px;flex-wrap:wrap}.row>button{flex:1}
@@ -66,7 +68,7 @@ button.it:not(:disabled):active{transform:translateY(-8px)}button.it:disabled{op
 .win{--r:linear-gradient(#0f9d58f2,#077a63f2)}.lose{--r:linear-gradient(#c92f45f2,#7f1836f2)}.tie{--r:linear-gradient(#3b6fc4f2,#28478ff2)}
 .wm{color:#8ff0b8}.lm{color:#ffb3b3}
 @media(prefers-reduced-motion:reduce){.new,.turn,.res,.res>*,#grid .up{animation:none}.res i{display:none}}
-html,body{height:100%}main{max-width:620px;height:100dvh;min-height:680px;padding:14px 16px max(16px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px}
+html,body{height:100%}main{max-width:620px;height:100dvh;min-height:750px;padding:14px 16px max(16px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px}
 #games{flex:1;display:flex;flex-direction:column}#track{flex:1;min-height:0}#track>section{height:100%}
 </style></head><body>
 <svg id="wall" viewBox="0 0 800 1000" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
@@ -81,7 +83,7 @@ html,body{height:100%}main{max-width:620px;height:100dvh;min-height:680px;paddin
 <nav id="tabs"><button data-a="go:-1" aria-label="Gioco precedente">‹</button><div></div><button data-a="go:1" aria-label="Gioco successivo">›</button></nav>
 <div id="track" tabindex="0" aria-label="Scorri per cambiare gioco">
 <section id="dino" aria-label="Dinosauro"><canvas aria-label="Tocca per saltare"></canvas><div class="row"><button id="jump">Salta</button><button id="duck">Abbassati</button></div></section>
-<section id="bri" aria-label="Briscola"></section><section id="mem" aria-label="Memory"></section><section id="bj" aria-label="Blackjack"></section><section id="pok" aria-label="Poker"></section>
+<section id="bri" aria-label="Briscola"></section><section id="mem" aria-label="Memory"></section><section id="bj" aria-label="Blackjack"></section><section id="pok" aria-label="Poker"></section><section id="bc" aria-label="Baccarà"></section>
 </div></div>
 </main>
 <script>
@@ -107,10 +109,10 @@ const rk=c=>c%13+2,RN=r=>({11:'J',12:'Q',13:'K',14:'A'})[r]||r;
 const card=(c,k='',d=0)=>c==null?'<div class="c slot"></div>':c<0?'<div class="c back '+k+'" style="animation-delay:'+d+'ms" role="img" aria-label="Carta coperta"></div>':`<div class="c ${(c/13|0)%2?'red':''} ${k}" style="animation-delay:${d}ms"><span>${RN(rk(c))}</span><span>${'♠♥♣♦'[c/13|0]}\uFE0E</span></div>`;
 
 /* V: cosa si vede mentre le carte escono una alla volta; il conto vero e' gia' in D */
-const V={},N={bj:[0,0],pk:[0,0,0]},POP={};
+const V={},N={bj:[0,0],pk:[0,0,0],bc:[0,0]},POP={};
 const news=(g,k,n)=>{const o=N[g][k];N[g][k]=n;return i=>n>o&&i>=o?i-o:-1};
 const fresh=(f,i)=>f(i)<0?['',0]:['new',f(i)*260];
-const shownFish=()=>V.bj?.fish??V.pk?.fish??D.fish;
+const shownFish=()=>V.bj?.fish??V.pk?.fish??V.bc?.fish??D.fish;
 function pop(id,o){POP[id]=o;const e=$(id);e.querySelector('.res')?.remove();const k=o.k,div=document.createElement('div');div.className='res '+k;div.setAttribute('role','status');
  div.innerHTML=(k==='win'?Array.from({length:14},(_,i)=>`<i style="left:${i*7+1}%;--k:${['#ffd257','#ff6f52','#4aa3ff'][i%3]};animation-delay:${i*137%900}ms"></i>`).join(''):'')+`<strong>${o.t}</strong>${o.a?`<b>${o.a}</b>`:''}<p>${o.w}</p>${o.to==null?'':`<div class="bal">Le tue fish<span>${o.from}</span></div>`}${o.g?`<p>${o.g}</p>`:''}<button>Continua</button>`;
  e.append(div);const n=div.querySelector('.bal span');if(n){const t0=performance.now()+600,go=t=>{const q=Math.max(0,Math.min(1,(t-t0)/900));n.textContent=Math.round(o.from+(o.to-o.from)*q);if(q<1&&div.isConnected)requestAnimationFrame(go)};if(matchMedia('(prefers-reduced-motion:reduce)').matches)n.textContent=o.to;else requestAnimationFrame(go)}
@@ -152,6 +154,22 @@ const pk={
  kick(){const p=D.pk;if(p&&!p.over&&p.act===1)later('pk',()=>{pk.bot();draw.pok()},1500+(p.bd.length-N.pk[1]>0?900:0))},
  bot(){const p=D.pk;if(!p||p.over||p.act!==1)return;const e=equity(p.bot,p.bd),need=Math.max(0,p.bet[0]-p.bet[1]),P=pot(),r=Math.random(),mx=p.bet[0]+D.fish,to=Math.min(mx,Math.max(...p.bet)+Math.max(p.inc,Math.round((P+need)*(r<.5?.5:.7)/10)*10)),can=D.fish>0&&p.rs<3&&to>p.bet[0];
   if(can&&(need?e>.74||e>.4&&r<.05:e>.6||r<.12))pk.mv(1,'raise',to);else if(!need||e-(need>P/2?.1:.03)>need/(P+need))pk.mv(1,'call');else pk.mv(1,'fold')}};
+/* baccara' (punto banco): figure e 10 valgono 0, si conta solo l'ultima cifra */
+D.bc??={sel:50,side:'g',P:[],B:[],bet:0,net:0,win:'',log:[],msg:'Scegli su chi puntare.'};
+const bv=h=>h.reduce((a,c)=>a+(rk(c)===14?1:rk(c)>9?0:rk(c)),0)%10,SN={g:'Giocatore',b:'Banco',t:'Pareggio'};
+/* il banco pesca la terza carta? x: valore della terza del giocatore, null se non l'ha presa */
+const bdraw=(b,x)=>x==null?b<6:b<3||b===3&&x!==8||b===4&&x>1&&x<8||b===5&&x>3&&x<8||b===6&&(x===6||x===7);
+const bcwin=(side,win,bet)=>side===win?(win==='g'?bet:win==='b'?Math.floor(bet*.95):bet*8):win==='t'?0:-bet;
+const bc={
+ sel(v){D.bc.sel=v==='all'?1e9:+v},side(v){D.bc.side=v},
+ deal(){if(V.bc)return;bank();const g=D.bc,bet=Math.min(g.sel,D.fish),f0=D.fish;if(!bet)return;gift='';N.bc=[0,0];
+  const d=mix(Array.from({length:416},(_,i)=>i%52)),P=[d.pop(),d.pop()],K=[d.pop(),d.pop()];
+  if(bv(P)<8&&bv(K)<8){let x=null;if(bv(P)<6){const c=d.pop();P.push(c);x=bv([c])}if(bdraw(bv(K),x))K.push(d.pop())}
+  const a=bv(P),b=bv(K),win=a>b?'g':b>a?'b':'t',net=bcwin(g.side,win,bet);D.fish+=net;const f1=D.fish;
+  Object.assign(g,{P,B:K,bet,net,win,msg:(win==='t'?'Pareggio':'Vince il '+SN[win].toLowerCase())+`, ${a} a ${b}.`});g.log=[...g.log,win].slice(-10);bank();
+  V.bc={p:0,b:0,fish:f0-bet};const step=()=>{const v=V.bc;if(!v)return;
+   if(v.p<=v.b&&v.p<2)v.p++;else if(v.b<2)v.b++;else if(v.p<P.length)v.p++;else if(v.b<K.length)v.b++;else{V.bc=null;draw.bc();draw.bj();draw.pok();money('bc',net,g.msg+' Avevi puntato su '+SN[g.side].toLowerCase()+'.',f0,f1);return}
+   draw.bc();later('bc',step,v.p+v.b<4?650:1300)};later('bc',step,250)}};
 /* briscola */
 const SU=['denari','coppe','spade','bastoni'],PT={1:11,3:10,10:4,9:3,8:2},OR=[2,4,5,6,7,8,9,10,3,1];
 const SC=['#a86400','#b8182a','#1b5fae','#23713a'];
@@ -179,6 +197,9 @@ const me={
 
 const five=(h)=>{const t=best(h);for(let i=0;i<h.length;i++)for(let j=i+1;j<h.length;j++){const x=h.filter((_,k)=>k!==i&&k!==j);if(ev5(x)===t)return x}return h};
 const draw={
+ bc(){const g=D.bc,v=V.bc;bank();const P=v?g.P.slice(0,v.p):g.P,K=v?g.B.slice(0,v.b):g.B,fp=news('bc',0,P.length),fk=news('bc',1,K.length),bet=Math.min(g.sel,D.fish),off=v?'disabled':'',done=!v&&g.win,
+  side=(k,h,f)=>`<div class="msg" style="min-height:24px">${SN[k]}${h.length?': '+bv(h):''}</div><div class="hand">${h.map((c,i)=>card(c,(f(i)<0?'':'new ')+(done&&g.win===k?'hit':''))).join('')}${h.length<2?card().repeat(2-h.length):''}</div>`;
+  put('bc',`<div class="top"><span>Fish <b>${shownFish()}</b></span><span>${v?`Puntata <b>${g.bet}</b>`:'Vince chi è più vicino a 9'}</span></div>${side('b',K,fk)}<div class="mid"><div class="msg ${done?(g.net>0?'wm':g.net<0?'lm':''):''}" style="font-size:18px" role="status">${v?'Hai puntato su '+SN[g.side].toLowerCase()+'…':g.msg+' '+gift}</div></div>${side('g',P,fp)}<div class="road" aria-label="Ultimi risultati">${(v?g.log.slice(0,-1):g.log).map(x=>`<span class="${x}">${SN[x][0]}</span>`).join('')}</div><div class="row sides">${[['g','paga 1 a 1'],['t','paga 8 a 1'],['b','1 a 1, meno 5%']].map(([k,t])=>B('bc:side:'+k,`${SN[k]}<small>${t}</small>`,off+` aria-pressed="${g.side===k}"`)).join('')}</div><div class="row">${[10,50,100].map(x=>B('bc:sel:'+x,x,(v||x>D.fish?'disabled ':'')+`aria-pressed="${g.sel===x}"`)).join('')+B('bc:sel:all','Tutto',off+` aria-pressed="${g.sel===1e9}"`)}</div><div class="row">${B('bc:deal',v?'Si gioca…':'Punta '+bet+' su '+SN[g.side].toLowerCase(),'class="main" '+(v||!bet?'disabled':''))}</div>`);if(POP.bc)pop('bc',POP.bc)},
  bj(){const g=D.bj,v=V.bj,busy=!!v;bank();const hide=g.on||v&&v.n<2,de=g.de.slice(0,v?Math.max(2,v.n):9),fm=news('bj',0,g.me.length),fd=news('bj',1,de.length),opened=v&&v.n===2,k=g.net>0?'wm':g.net<0?'lm':'';
  put('bj',`<div class="top"><span>Fish <b>${shownFish()}</b></span><span>${g.on||busy?`Puntata <b>${g.bet}</b>`:'Il banco si ferma a 17'}</span></div><div class="msg" style="min-height:24px">Banco${de.length?': '+tot(hide?[de[0]]:de):''}</div><div class="hand">${de.length?de.map((c,i)=>{const[a,d]=fresh(fd,i);return card(hide&&i?-1:c,i===1&&opened&&!a?'turn':a,d+(a&&g.on?130:0))}).join(''):card(-1)+card(-1)}</div><div class="mid"><div class="msg ${g.on||busy?'':k}" style="font-size:19px" role="status">${busy?(tot(g.me)>21?'Hai sballato…':'Gioca il banco…'):g.msg+' '+(g.on?'':gift)}</div></div><div class="hand">${g.me.length?g.me.map((c,i)=>card(c,...fresh(fm,i))).join(''):card(-1)+card(-1)}</div><div class="msg" style="min-height:24px">Tu${g.me.length?': '+tot(g.me):''}</div>`+
  (g.on||busy?`<div class="row">${B('bj:hit','Carta','class="main" '+(busy?'disabled':''))+B('bj:stand','Stai',busy?'disabled':'')+B('bj:dbl','Raddoppia',busy||D.fish<g.bet||g.me.length>2?'disabled':'')}</div>`:`<div class="row">${[10,50,100].map(x=>B('bj:sel:'+x,x,(x>D.fish?'disabled ':'')+`aria-pressed="${g.sel===x}"`)).join('')+B('bj:sel:all','Tutto')}</div><div class="row">${B('bj:deal','Distribuisci, punti '+Math.min(g.sel||10,D.fish),'class="main" '+(D.fish?'':'disabled'))}</div>`));if(POP.bj)pop('bj',POP.bj)},
@@ -190,14 +211,14 @@ const draw={
  bri(){const b=D.br;put('bri',`<div class="top"><span>Tu <b>${b.p[0]}</b></span><span>Bot <b>${b.p[1]}</b></span></div><div class="hand" style="min-height:58px">${b.h[1].map(()=>'<div class="c sm back"></div>').join('')}</div><div class="mid"><div class="trump">Briscola<div class="c it tb ${fc(b.t)}">${face(b.t)}</div>${b.d.length?b.d.length+' nel mazzo':'Mazzo finito'}</div>${b.tb.map(x=>`<div class="trump">${x.p?'Bot':'Tu'}<div class="c it tb ${fc(x.c)}">${face(x.c)}</div></div>`).join('')}</div><div class="msg" role="status">${b.msg}</div>`+(b.over?`<div class="row">${B('br:deal','Nuova partita','class="main"')}</div>`:`<div class="hand" style="min-height:150px">${b.h[0].map((c,i)=>B('br:play:'+i,face(c),`class="c it ${fc(c)}" aria-label="Gioca ${nm(c)}" ${b.turn||b.tb.length>1?'disabled':''}`)).join('')}</div>`))},
  mem(){const m=D.me,end=m.p[0]+m.p[1]===8;put('mem',`<div class="top"><span>Tu <b>${m.p[0]}</b></span><span>Bot <b>${m.p[1]}</b></span></div><div id="grid">${m.c.map((s,i)=>{const o=m.own[i],u=o>=0||m.open.includes(i);return B('me:flip:'+i,u?`<img src="img/${MN[s]}.webp" alt="" width="74" height="74">`:'',`class="${o>=0?'p'+o:u?'up':''}" aria-label="Carta ${i+1}${u?': '+MN[s]:', coperta'}" ${m.turn||u||end?'disabled':''}`)}).join('')}</div><div class="msg" role="status">${m.msg}</div><div class="row">${B('me:deal',end?'Nuova partita':'Ricomincia',end?'class="main"':'')}</div>`)}};
 if(!D.br)br.deal();if(!D.me)me.deal();
-const run={bj:[bj,'bj'],pk:[pk,'pok'],br:[br,'bri'],me:[me,'mem']};
+const run={bj:[bj,'bj'],pk:[pk,'pok'],bc:[bc,'bc'],br:[br,'bri'],me:[me,'mem']};
 
 /* carosello */
-const NAMES=['Dinosauro','Briscola','Memory','Blackjack','Poker'],tr=$('track');
+const NAMES=['Dinosauro','Briscola','Memory','Blackjack','Poker','Baccarà'],tr=$('track');
 document.querySelector('#tabs div').innerHTML=NAMES.map((n,i)=>B('tab:'+i,n)).join('');
 const cur=()=>Math.round(tr.scrollLeft/tr.clientWidth)||0;
-const go=(i,s=true)=>tr.scrollTo({left:Math.max(0,Math.min(4,i))*tr.clientWidth,behavior:s&&!matchMedia('(prefers-reduced-motion:reduce)').matches?'smooth':'auto'});
-function mark(){const i=cur();document.querySelectorAll('#tabs div button').forEach((b,k)=>{b.setAttribute('aria-current',k===i);if(k===i){const p=b.parentNode;p.scrollLeft=b.offsetLeft-p.offsetLeft-40}});if(D.tab!==i){D.tab=i;save()}if(i&&st===1)st=0}
+const go=(i,s=true)=>tr.scrollTo({left:Math.max(0,Math.min(NAMES.length-1,i))*tr.clientWidth,behavior:s&&!matchMedia('(prefers-reduced-motion:reduce)').matches?'smooth':'auto'});
+function mark(){const i=cur();document.querySelectorAll('#tabs div button').forEach((b,k)=>{b.setAttribute('aria-current',k===i);if(k===i){const p=b.parentNode;p.scrollLeft=b.offsetLeft-p.offsetLeft-40}});if(D.tab!==i){D.tab=i;if(i===5&&!V.bc)draw.bc();save()}if(i&&st===1)st=0}
 tr.addEventListener('scroll',()=>{clearTimeout(T.sc);T.sc=setTimeout(mark,80)});
 
 /* dinosauro */
@@ -232,7 +253,7 @@ addEventListener('keyup',()=>{held=dk=false});
 
 /* orologio */
 let shown='';
-function tick(){const d=new Date,f=o=>d.toLocaleDateString('it-IT',o),up=s=>s[0].toUpperCase()+s.slice(1);$('clock').textContent=d.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'});if(shown===day())return;shown=day();$('date').textContent=up(f({weekday:'long',day:'numeric',month:'long'}));draw.bj();draw.pok()}
+function tick(){const d=new Date,f=o=>d.toLocaleDateString('it-IT',o),up=s=>s[0].toUpperCase()+s.slice(1);$('clock').textContent=d.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'});if(shown===day())return;shown=day();$('date').textContent=up(f({weekday:'long',day:'numeric',month:'long'}));draw.bj();draw.pok();if(!V.bc)draw.bc()}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const [k,f,v]=b.dataset.a.split(':');
  if(run[k]){delete POP[run[k][1]];run[k][0][f](v);if(k==='me'&&f==='deal')clearTimeout(T.me);draw[run[k][1]]();if(k==='bj')draw.pok();if(k==='pk')draw.bj()}
  else if(k==='go')go(cur()+ +f);else if(k==='tab')go(+f);});
